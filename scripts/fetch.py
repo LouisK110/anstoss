@@ -47,7 +47,9 @@ def convert(standings, matches):
                     "matchResults": [{"resultTypeID": 2, "pointsTeam1": full["home"], "pointsTeam2": full["away"]}] if has else [],
                     "goals": []})
     since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    cur = next((x["group"]["groupOrderID"] for x in out if x["matchDateTimeUTC"] >= since), len(order) or 1)
+    # Mitte jeder Runde zaehlt, damit einzelne verlegte Spiele die Auswahl nicht verschieben
+    mid = lambda n: sorted(x["utcDate"] for x in rounds[n])[len(rounds[n]) // 2]
+    cur = next((number[n] for n in order if mid(n) >= since), len(order) or 1)
     return {"table": table, "all": out, "cur": cur}
 
 if __name__ == "__main__":
