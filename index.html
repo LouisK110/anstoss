@@ -178,6 +178,11 @@ td.pts,.big,.stat b{color:var(--acc)}
 .W{background:var(--acc)}
 .sc.tip{background:none;border:1px dashed var(--acc);color:var(--acc);font-size:18px;line-height:1.05;padding:3px 6px}
 .sc.tip small{display:block;font:500 10px Barlow,sans-serif;color:var(--mute);letter-spacing:.05em;text-transform:uppercase}
+.aibtn{display:block;margin:10px 12px;padding:10px 14px;border-radius:12px;border:1px solid var(--acc);color:var(--acc);text-decoration:none;text-align:center}
+.aibtn[hidden]{display:none}
+.aibtn b{display:block;font-size:16px}
+.aibtn span{display:block;font-size:12px;color:var(--mute)}
+.sc.tip.ai{background:var(--acc);color:var(--on)}.sc.tip.ai small{color:var(--on)}
 .why{margin:0;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.5}
 .why li{margin:3px 0}
 .aiw{background:#0b0f13;border-left:3px solid var(--acc);padding:8px 12px;margin-bottom:8px;font-size:14px}
@@ -212,6 +217,7 @@ td.pts,.big,.stat b{color:var(--acc)}
           <h2 id="mdTitle">Spieltag<small>&nbsp;</small></h2>
           <button class="nav" id="next" aria-label="Nächster Spieltag">›</button>
         </div>
+        <a class="aibtn" id="aibtn" target="_blank" rel="noopener" hidden></a>
         <div id="matches"><div class="msg">Lade Spiele …</div></div>
       </div>
     </section>
@@ -326,6 +332,23 @@ function renderMd(d){
   const list=(d.byMd[md]||[]).slice().sort((a,b)=>kick(a)-kick(b));
   $('mdTitle').innerHTML=`${esc(LEAGUES[league].eu&&list[0]?list[0].group.groupName:md+'. Spieltag')}<small>${esc(LEAGUES[league].name)}${md==d.cur?' · aktuell':''}</small>`;
   $('prev').disabled=md<=1;$('next').disabled=md>=d.maxMd;
+  const open=list.filter(m=>!m.matchIsFinished&&!m.off&&!isLive(m));
+  const btn=$('aibtn');btn.hidden=!open.length;
+  if(open.length){
+    const title=LEAGUES[league].eu&&list[0]?list[0].group.groupName:md+'. Spieltag';
+    const lines=open.map(m=>`- ${m.team1.teamName} | ${m.team2.teamName} (${dayFmt.format(kick(m))}, ${timeFmt.format(kick(m))} Uhr)`).join('\n');
+    const q=`Tippe für meine Fußball-App „Anstoß“ die offenen Spiele: ${LEAGUES[league].name}, ${title}.
+
+${lines}
+
+So gehst du vor:
+1. Recherchiere für jedes Spiel aktuelle News: Verletzungen, Sperren (Rot, Gelb-Sperren), Trainerwechsel, Form, Tabellenlage, Belastung durch Europapokal, direkte Duelle.
+2. Gib für jedes Spiel einen Ergebnis-Tipp und eine Begründung auf Deutsch in höchstens zwei Sätzen, mit den wichtigsten Ausfällen.
+3. Schreib die Tipps in die Datei tips.json im GitHub-Repo LouisK110/anstoss (Branch main). Format: {"${league}": {"Heimteam | Gastteam": {"tip": "2:1", "why": "..."}}}. Die Schlüssel müssen genau so lauten wie die Zeilen oben vor der Klammer. Vorhandene Einträge anderer Ligen und Spiele behalten, nur diese hier ersetzen. Dann committen und pushen.
+4. Zeig mir danach die Tipps kurz als Liste.`;
+    btn.href='https://claude.ai/new?q='+encodeURIComponent(q);
+    btn.innerHTML=`<b>Claude tippen lassen</b><span>${open.length} ${open.length==1?"Spiel":"Spiele"} · mit aktuellen News, Verletzungen und Sperren</span>`;
+  }
   if(!list.length){$('matches').innerHTML='<div class="msg">Keine Spiele gefunden.</div>';return}
   let out='',last='';shown=list;
   for(const [i,m] of list.entries()){
@@ -334,7 +357,7 @@ function renderMd(d){
     const s=score(m),live=isLive(m);
     const w1=s&&m.matchIsFinished&&s[0]>s[1],w2=s&&m.matchIsFinished&&s[1]>s[0];
     const tp=!s&&!m.off&&!m.matchIsFinished?(aiTip(m)?.tip?.split(':')||prob(d,m)?.tip):null;
-    const sc=s?`<span class="sc${live?' live':''}">${esc(s[0])}:${esc(s[1])}</span>`:tp?`<span class="sc tip"><small>Tipp</small>${esc(tp[0])}:${esc(tp[1])}</span>`:`<span class="sc pre">–:–</span>`;
+    const sc=s?`<span class="sc${live?' live':''}">${esc(s[0])}:${esc(s[1])}</span>`:tp?`<span class="sc tip${aiTip(m)?' ai':''}"><small>${aiTip(m)?'Claude':'Tipp'}</small>${esc(tp[0])}:${esc(tp[1])}</span>`:`<span class="sc pre">–:–</span>`;
     const when=live?`<span class="when live">LIVE</span>`:`<span class="when">${m.matchIsFinished?'Ende':m.off?'abges.':timeFmt.format(kick(m))}</span>`;
     const pr=!m.matchIsFinished&&!live&&!m.off?prob(d,m):null;
     out+=`<div class="m${isB(m.team1.teamId)||isB(m.team2.teamId)?' fav':''}" data-i="${i}" role="button" tabindex="0">${when}<span class="tm${w1?' win':''}">${icon(m.team1)}<span>${name(m.team1)}</span></span>${sc}<span class="tm a${w2?' win':''}">${icon(m.team2)}<span>${name(m.team2)}</span></span>${pr?bar(pr):''}</div>`;
