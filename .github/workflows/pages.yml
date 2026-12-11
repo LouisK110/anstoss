@@ -23,6 +23,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html manifest.webmanifest *.png _site/
+          [ -f tips.json ] && cp tips.json _site/ || true
       - name: Europaeische Ligen holen
         env:
           FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}

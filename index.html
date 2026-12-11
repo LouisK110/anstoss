@@ -176,6 +176,12 @@ td.pts,.big,.stat b{color:var(--acc)}
 .sbox{background:#0d1217;border:1px solid var(--line)}
 .stat{background:#0b0f13}
 .W{background:var(--acc)}
+.sc.tip{background:none;border:1px dashed var(--acc);color:var(--acc);font-size:18px;line-height:1.05;padding:3px 6px}
+.sc.tip small{display:block;font:500 10px Barlow,sans-serif;color:var(--mute);letter-spacing:.05em;text-transform:uppercase}
+.why{margin:0;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.5}
+.why li{margin:3px 0}
+.aiw{background:#0b0f13;border-left:3px solid var(--acc);padding:8px 12px;margin-bottom:8px;font-size:14px}
+.aiw b{display:block;color:var(--acc);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
 </style>
 </head>
 <body>
@@ -245,6 +251,8 @@ const LEAGUES={
       legend:[['cl','Champions League'],['rel','Quali / Relegation'],['el','Europa League'],['down','Abstieg']]}
 };
 const BARCA=81;
+let AI={};fetch('tips.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{AI=j||{};if(cache[league])renderMd(cache[league])}).catch(()=>{});
+const aiTip=m=>{const L=AI[league]||{};return L[m.team1.teamName+' | '+m.team2.teamName]||L[(m.team1.shortName||'')+' | '+(m.team2.shortName||'')]||null};
 const isB=id=>!!LEAGUES[league].eu&&id==BARCA;
 const now0=new Date();
 const SEASON=now0.getMonth()>=6?now0.getFullYear():now0.getFullYear()-1;
@@ -325,7 +333,8 @@ function renderMd(d){
     if(day!=last){out+=`<div class="day">${esc(day)}</div>`;last=day}
     const s=score(m),live=isLive(m);
     const w1=s&&m.matchIsFinished&&s[0]>s[1],w2=s&&m.matchIsFinished&&s[1]>s[0];
-    const sc=s?`<span class="sc${live?' live':''}">${esc(s[0])}:${esc(s[1])}</span>`:`<span class="sc pre">–:–</span>`;
+    const tp=!s&&!m.off&&!m.matchIsFinished?(aiTip(m)?.tip?.split(':')||prob(d,m)?.tip):null;
+    const sc=s?`<span class="sc${live?' live':''}">${esc(s[0])}:${esc(s[1])}</span>`:tp?`<span class="sc tip"><small>Tipp</small>${esc(tp[0])}:${esc(tp[1])}</span>`:`<span class="sc pre">–:–</span>`;
     const when=live?`<span class="when live">LIVE</span>`:`<span class="when">${m.matchIsFinished?'Ende':m.off?'abges.':timeFmt.format(kick(m))}</span>`;
     const pr=!m.matchIsFinished&&!live&&!m.off?prob(d,m):null;
     out+=`<div class="m${isB(m.team1.teamId)||isB(m.team2.teamId)?' fav':''}" data-i="${i}" role="button" tabindex="0">${when}<span class="tm${w1?' win':''}">${icon(m.team1)}<span>${name(m.team1)}</span></span>${sc}<span class="tm a${w2?' win':''}">${icon(m.team2)}<span>${name(m.team2)}</span></span>${pr?bar(pr):''}</div>`;
@@ -405,10 +414,26 @@ function prob(d,m){
   if(!h||!a||!games)return null;
   const avg=Math.max(.5,T.reduce((s,t)=>s+t.goals,0)/games);
   const rate=(t,k)=>{const w=t.matches/(t.matches+5);return w*((t[k]/Math.max(1,t.matches))/avg)+(1-w)};
-  const lh=avg*rate(h,'goals')*rate(a,'opponentGoals')*1.12,la=avg*rate(a,'goals')*rate(h,'opponentGoals')*.9;
-  let p1=0,p0=0,p2=0;
-  for(let i=0;i<=10;i++)for(let j=0;j<=10;j++){const p=pois(lh,i)*pois(la,j);if(i>j)p1+=p;else if(i==j)p0+=p;else p2+=p}
-  const t=p1+p0+p2;return{p1:p1/t,p0:p0/t,p2:p2/t,lh,la};
+  let lh=avg*rate(h,'goals')*rate(a,'opponentGoals')*1.12,la=avg*rate(a,'goals')*rate(h,'opponentGoals')*.9;
+  const F=t=>{const f=form(d,tid(t)).filter(Boolean);if(!f.length)return null;return f.reduce((s,x)=>s+(x=='W'?3:x=='D'?1:0),0)/f.length};
+  const ppg=t=>t.points/Math.max(1,t.matches);
+  const ff=t=>{const f=F(t);return f==null?1:Math.min(1.18,Math.max(.84,1+.12*(f-ppg(t))))};
+  const fh=ff(h),fa=ff(a);lh*=fh/Math.sqrt(fa);la*=fa/Math.sqrt(fh);
+  const split=(id,home)=>{const ms=d.all.filter(m=>m.matchIsFinished&&score(m)&&(home?m.team1.teamId==id:m.team2.teamId==id));
+    if(ms.length<3)return null;let gf=0,ga=0;for(const m of ms){const s=score(m);gf+=home?s[0]:s[1];ga+=home?s[1]:s[0]}return{gf:gf/ms.length,ga:ga/ms.length,n:ms.length}};
+  const hs=split(m.team1.teamId,true),as=split(m.team2.teamId,false);
+  if(hs&&as){lh=.7*lh+.3*((hs.gf+as.ga)/2);la=.7*la+.3*((as.gf+hs.ga)/2)}
+  lh=Math.max(.2,lh);la=Math.max(.2,la);
+  let p1=0,p0=0,p2=0,best={1:[0,1,0],0:[0,1,1],2:[0,0,1]};
+  for(let i=0;i<=10;i++)for(let j=0;j<=10;j++){const p=pois(lh,i)*pois(la,j),o=i>j?1:i==j?0:2;if(o==1)p1+=p;else if(o==0)p0+=p;else p2+=p;if(p>best[o][0])best[o]=[p,i,j]}
+  const t=p1+p0+p2,o=p1>=p0&&p1>=p2?1:p2>p0?2:0;
+  const pos=x=>T.indexOf(x)+1,fs=x=>form(d,tid(x)).filter(Boolean).join('')||'–';
+  const why=[`Tabelle: ${name(m.team1)} Platz ${pos(h)} (${h.points} Pkt), ${name(m.team2)} Platz ${pos(a)} (${a.points} Pkt)`,
+    `Form letzte 5: ${name(m.team1)} ${fs(h).replace(/W/g,'S').replace(/D/g,'U').replace(/L/g,'N')}, ${name(m.team2)} ${fs(a).replace(/W/g,'S').replace(/D/g,'U').replace(/L/g,'N')}`,
+    `Tore pro Spiel: ${(h.goals/Math.max(1,h.matches)).toFixed(1).replace('.',',')} zu ${(a.goals/Math.max(1,a.matches)).toFixed(1).replace('.',',')}, Gegentore ${(h.opponentGoals/Math.max(1,h.matches)).toFixed(1).replace('.',',')} zu ${(a.opponentGoals/Math.max(1,a.matches)).toFixed(1).replace('.',',')}`];
+  if(hs&&as)why.push(`${name(m.team1)} zu Hause ${hs.gf.toFixed(1).replace('.',',')}:${hs.ga.toFixed(1).replace('.',',')} Tore im Schnitt, ${name(m.team2)} auswärts ${as.gf.toFixed(1).replace('.',',')}:${as.ga.toFixed(1).replace('.',',')}`);
+  if(fh>1.05||fa>1.05||fh<.95||fa<.95)why.push(`Formkurve eingerechnet: ${fh>fa?name(m.team1):name(m.team2)} ist gerade besser drauf als sonst in der Saison`);
+  return{p1:p1/t,p0:p0/t,p2:p2/t,lh,la,tip:[best[o][1],best[o][2]],why};
 }
 const pct=x=>Math.round(x*100);
 function bar(pr){return`<div class="pb" aria-hidden="true"><i class="p1" style="flex:${pr.p1}"></i><i class="p0" style="flex:${pr.p0}"></i><i class="p2" style="flex:${pr.p2}"></i></div>`}
@@ -441,7 +466,8 @@ function openMatch(m){
   <div class="vs"><div data-team="${esc(m.team1.teamId)}">${icon(m.team1)}<div class="t">${esc(m.team1.teamName)}</div></div>
   <div><div class="big">${s?esc(s[0])+':'+esc(s[1]):'–:–'}</div><div class="sub">${st}</div></div>
   <div data-team="${esc(m.team2.teamId)}">${icon(m.team2)}<div class="t">${esc(m.team2.teamName)}</div></div></div>
-  ${probHtml}<div class="sh">Tore</div>${goalsHtml(m)}`;
+  ${probHtml}${pr&&!m.matchIsFinished&&!live?(()=>{const ai=aiTip(m),t=ai?.tip||pr.tip.join(':');return`<div class="sh">Tipp: <span style="color:var(--acc)">${esc(t)}</span></div>
+  ${ai?.why?`<div class="aiw"><b>Claude-Analyse</b>${esc(ai.why)}</div>`:''}<ul class="why">${pr.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`})():''}<div class="sh">Tore</div>${goalsHtml(m)}`;
   $('sheet').hidden=false;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!pr)return;const b=$('sbox').querySelectorAll('.prob div');[pr.p1,pr.p0,pr.p2].forEach((v,i)=>b[i].style.flex=v+' 1 0')}));
   $('sx').focus();
