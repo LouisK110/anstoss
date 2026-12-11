@@ -1,0 +1,63 @@
+"""Holt die europaeischen Ligen von football-data.org und speichert sie als data/*.json."""
+import json, os, sys, time, urllib.request, datetime as dt
+
+KEY = os.environ.get("FOOTBALL_DATA_KEY", "").strip()
+OUT = sys.argv[1] if len(sys.argv) > 1 else "data"
+CODES = ["CL", "PL", "PD", "SA", "FL1"]
+STAGES = {"PLAYOFFS": "Play-offs", "LAST_16": "Achtelfinale", "QUARTER_FINALS": "Viertelfinale",
+          "SEMI_FINALS": "Halbfinale", "FINAL": "Finale"}
+
+def get(path):
+    req = urllib.request.Request("https://api.football-data.org/v4" + path, headers={"X-Auth-Token": KEY})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.load(r)
+    time.sleep(7)  # kostenloser Tarif: max. 10 Abrufe pro Minute
+    return data
+
+def team(t):
+    return {"teamId": t.get("id"), "teamName": t.get("name") or "offen",
+            "shortName": t.get("shortName") or t.get("name") or "offen",
+            "tla": t.get("tla") or "?", "teamIconUrl": t.get("crest") or ""}
+
+def convert(standings, matches):
+    total = next((s["table"] for s in standings if s.get("type") == "TOTAL"), [])
+    table = [dict(team(r["team"]), matches=r["playedGames"], won=r["won"], draw=r["draw"], lost=r["lost"],
+                  points=r["points"], goals=r["goalsFor"], opponentGoals=r["goalsAgainst"],
+                  goalDiff=r["goalDifference"]) for r in total]
+    matches = sorted(matches, key=lambda m: m["utcDate"])
+    rounds = {}
+    for m in matches:
+        league = m.get("stage") in (None, "REGULAR_SEASON", "LEAGUE_STAGE")
+        m["_round"] = f'{m.get("matchday")}. Spieltag' if league else STAGES.get(m["stage"], m["stage"])
+        rounds.setdefault(m["_round"], []).append(m)
+    order = sorted(rounds, key=lambda k: sorted(x["utcDate"] for x in rounds[k])[len(rounds[k]) // 2])
+    number = {name: i + 1 for i, name in enumerate(order)}
+    out = []
+    for m in matches:
+        score = m.get("score") or {}
+        full = score.get("fullTime") or {}
+        status = m.get("status")
+        has = full.get("home") is not None
+        out.append({"matchDateTimeUTC": m["utcDate"],
+                    "group": {"groupOrderID": number[m["_round"]], "groupName": m["_round"]},
+                    "team1": team(m["homeTeam"]), "team2": team(m["awayTeam"]),
+                    "matchIsFinished": status in ("FINISHED", "AWARDED"),
+                    "live": status in ("IN_PLAY", "PAUSED"),
+                    "off": status in ("POSTPONED", "CANCELLED", "SUSPENDED"),
+                    "matchResults": [{"resultTypeID": 2, "pointsTeam1": full["home"], "pointsTeam2": full["away"]}] if has else [],
+                    "goals": []})
+    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    cur = next((x["group"]["groupOrderID"] for x in out if x["matchDateTimeUTC"] >= since), len(order) or 1)
+    return {"table": table, "all": out, "cur": cur}
+
+if __name__ == "__main__":
+    if not KEY:
+        print("Kein Schluessel hinterlegt, europaeische Ligen werden uebersprungen.")
+        sys.exit(0)
+    os.makedirs(OUT, exist_ok=True)
+    for code in CODES:
+        data = convert(get(f"/competitions/{code}/standings")["standings"], get(f"/competitions/{code}/matches")["matches"])
+        data["updated"] = dt.datetime.now(dt.timezone.utc).isoformat()
+        with open(f"{OUT}/{code}.json", "w") as f:
+            json.dump(data, f, separators=(",", ":"))
+        print(code, len(data["table"]), "Teams,", len(data["all"]), "Spiele")

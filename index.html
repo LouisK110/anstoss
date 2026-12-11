@@ -84,6 +84,11 @@ td.pts{font-weight:700;font-size:17px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
 .legend span{display:flex;align-items:center;gap:6px}
 .legend b{width:10px;height:10px;border-radius:2px}
+.fav{background:light-dark(#fff8db,#2a2610)}
+.barca{display:block;width:100%;text-align:left;margin-bottom:14px;padding:12px 16px;border-radius:18px;border:0;color:#fff;background:linear-gradient(100deg,#0b3a82,#8c1238)}
+.barca[hidden]{display:none}
+.barca strong{font:700 22px "Barlow Condensed","Arial Narrow",sans-serif}
+.barca span{display:block;font-size:14px}
 </style>
 </head>
 <body>
@@ -97,6 +102,7 @@ td.pts{font-weight:700;font-size:17px}
 </header>
 
 <main>
+  <button class="barca" id="barca" hidden></button>
   <div class="seg" role="group" aria-label="Ansicht">
     <button id="tMd" aria-pressed="true">Spieltag</button>
     <button id="tTb" aria-pressed="false">Tabelle</button>
@@ -131,9 +137,19 @@ const LEAGUES={
   bl2:{name:'2. Bundesliga',chip:'2. Bundesliga',zones:(r,n)=>r<=2?'up':r==3?'rel':r==n-2?'rel':r>n-2?'down':'',
        legend:[['up','Aufstieg'],['rel','Relegation'],['down','Abstieg']]},
   bl3:{name:'3. Liga',chip:'3. Liga',zones:(r,n)=>r<=2?'up':r==3?'rel':r>n-4?'down':'',
-       legend:[['up','Aufstieg'],['rel','Relegation'],['down','Abstieg']]}
+       legend:[['up','Aufstieg'],['rel','Relegation'],['down','Abstieg']]},
+  CL:{eu:1,name:'Champions League',chip:'Champions League',zones:r=>r<=8?'up':r<=24?'rel':'down',
+      legend:[['up','Achtelfinale'],['rel','Play-offs'],['down','Ausgeschieden']]},
+  PL:{eu:1,name:'Premier League',chip:'Premier League',zones:(r,n)=>r<=4?'cl':r==5?'el':r>n-3?'down':'',
+      legend:[['cl','Champions League'],['el','Europa League'],['down','Abstieg']]},
+  PD:{eu:1,name:'La Liga',chip:'La Liga',zones:(r,n)=>r<=4?'cl':r==5?'el':r>n-3?'down':'',
+      legend:[['cl','Champions League'],['el','Europa League'],['down','Abstieg']]},
+  SA:{eu:1,name:'Serie A',chip:'Serie A',zones:(r,n)=>r<=4?'cl':r==5?'el':r>n-3?'down':'',
+      legend:[['cl','Champions League'],['el','Europa League'],['down','Abstieg']]},
+  FL1:{eu:1,name:'Ligue 1',chip:'Ligue 1',zones:(r,n)=>r<=3?'cl':r==4?'rel':r==5?'el':r==n-2?'rel':r>n-2?'down':'',
+      legend:[['cl','Champions League'],['rel','Quali / Relegation'],['el','Europa League'],['down','Abstieg']]}
 };
-const SOON=['Champions League','Premier League','La Liga','Serie A','Ligue 1'];
+const BARCA=81;
 const now0=new Date();
 const SEASON=now0.getMonth()>=6?now0.getFullYear():now0.getFullYear()-1;
 const $=id=>document.getElementById(id);
@@ -147,8 +163,7 @@ let md=null,tab=store.get('tab')||'md',timer=null;
 $('season').textContent='Saison '+SEASON+'/'+String(SEASON+1).slice(2);
 
 function chips(){
-  $('leagues').innerHTML=Object.entries(LEAGUES).map(([k,l])=>`<button class="lg" data-k="${k}" aria-pressed="${k==league}">${l.chip}</button>`).join('')
-   +SOON.map(s=>`<button class="lg" disabled>${s}<span>bald</span></button>`).join('');
+  $('leagues').innerHTML=Object.entries(LEAGUES).map(([k,l])=>`<button class="lg" data-k="${k}" aria-pressed="${k==league}">${l.chip}</button>`).join('');
 }
 $('leagues').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&b.dataset.k!=league){league=b.dataset.k;md=null;store.set('lg',league);history.replaceState(null,'','#'+league);chips();show()}});
 
@@ -159,7 +174,13 @@ async function getJSON(p){const r=await fetch(API+p,{cache:'no-store'});if(!r.ok
 
 async function load(k,force){
   if(cache[k]&&!force)return cache[k];
-  const [table,all,cur]=await Promise.all([getJSON(`/getbltable/${k}/${SEASON}`),getJSON(`/getmatchdata/${k}/${SEASON}`),getJSON(`/getcurrentgroup/${k}`)]);
+  let table,all,cur;
+  if(LEAGUES[k].eu){
+    const r=await fetch(`data/${k}.json`,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+    const j=await r.json();table=j.table;all=j.all;cur={groupOrderID:j.cur};
+  }else{
+    [table,all,cur]=await Promise.all([getJSON(`/getbltable/${k}/${SEASON}`),getJSON(`/getmatchdata/${k}/${SEASON}`),getJSON(`/getcurrentgroup/${k}`)]);
+  }
   const byMd={};let maxMd=1;
   for(const m of all){const g=m.group.groupOrderID;(byMd[g]=byMd[g]||[]).push(m);if(g>maxMd)maxMd=g}
   return cache[k]={table,all,byMd,maxMd,cur:cur.groupOrderID||1};
@@ -173,7 +194,7 @@ function score(m){
   return isLive(m)?[0,0]:null;
 }
 function kick(m){return new Date(m.matchDateTimeUTC)}
-function isLive(m){const t=kick(m),n=Date.now();return !m.matchIsFinished&&n>=t&&n<t.getTime()+130*60000}
+function isLive(m){if('live' in m)return m.live;const t=kick(m),n=Date.now();return !m.matchIsFinished&&n>=t&&n<t.getTime()+130*60000}
 
 function form(d,teamId){
   return d.all.filter(m=>m.matchIsFinished&&(m.team1.teamId==teamId||m.team2.teamId==teamId))
@@ -190,7 +211,7 @@ const timeFmt=new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',t
 
 function renderMd(d){
   const list=(d.byMd[md]||[]).slice().sort((a,b)=>kick(a)-kick(b));
-  $('mdTitle').innerHTML=`${md}. Spieltag<small>${esc(LEAGUES[league].name)}${md==d.cur?' · aktuell':''}</small>`;
+  $('mdTitle').innerHTML=`${esc(LEAGUES[league].eu&&list[0]?list[0].group.groupName:md+'. Spieltag')}<small>${esc(LEAGUES[league].name)}${md==d.cur?' · aktuell':''}</small>`;
   $('prev').disabled=md<=1;$('next').disabled=md>=d.maxMd;
   if(!list.length){$('matches').innerHTML='<div class="msg">Keine Spiele gefunden.</div>';return}
   let out='',last='';
@@ -200,8 +221,8 @@ function renderMd(d){
     const s=score(m),live=isLive(m);
     const w1=s&&m.matchIsFinished&&s[0]>s[1],w2=s&&m.matchIsFinished&&s[1]>s[0];
     const sc=s?`<span class="sc${live?' live':''}">${esc(s[0])}:${esc(s[1])}</span>`:`<span class="sc pre">–:–</span>`;
-    const when=live?`<span class="when live">LIVE</span>`:`<span class="when">${m.matchIsFinished?'Ende':timeFmt.format(kick(m))}</span>`;
-    out+=`<div class="m">${when}<span class="tm${w1?' win':''}">${icon(m.team1)}<span>${name(m.team1)}</span></span>${sc}<span class="tm a${w2?' win':''}">${icon(m.team2)}<span>${name(m.team2)}</span></span></div>`;
+    const when=live?`<span class="when live">LIVE</span>`:`<span class="when">${m.matchIsFinished?'Ende':m.off?'abges.':timeFmt.format(kick(m))}</span>`;
+    out+=`<div class="m${m.team1.teamId==BARCA||m.team2.teamId==BARCA?' fav':''}">${when}<span class="tm${w1?' win':''}">${icon(m.team1)}<span>${name(m.team1)}</span></span>${sc}<span class="tm a${w2?' win':''}">${icon(m.team2)}<span>${name(m.team2)}</span></span></div>`;
   }
   $('matches').innerHTML=out;
 }
@@ -211,7 +232,7 @@ function renderTb(d){
   $('tbTitle').innerHTML=`Tabelle<small>${esc(L.name)} · nach ${esc(d.table[0]?.matches??0)} Spielen</small>`;
   const rows=d.table.map((t,i)=>{
     const r=i+1,z=L.zones(r,n),f=form(d,t.teamId??t.teamInfoId);
-    return`<tr><td class="rk${z?' z-'+z:''}">${r}</td><td class="l team"><div class="tn">${icon(t)}<span>${esc(t.shortName||t.teamName)}</span></div><div class="form">${f.map(x=>x?`<i class="${x}" title="${x=='W'?'Sieg':x=='L'?'Niederlage':'Remis'}"></i>`:'').join('')}</div></td>`
+    return`<tr${t.teamId==BARCA?' class="fav"':''}><td class="rk${z?' z-'+z:''}">${r}</td><td class="l team"><div class="tn">${icon(t)}<span>${esc(t.shortName||t.teamName)}</span></div><div class="form">${f.map(x=>x?`<i class="${x}" title="${x=='W'?'Sieg':x=='L'?'Niederlage':'Remis'}"></i>`:'').join('')}</div></td>`
      +`<td>${esc(t.matches)}</td><td class="wide">${esc(t.won)}</td><td class="wide">${esc(t.draw)}</td><td class="wide">${esc(t.lost)}</td><td class="wide">${esc(t.goals)}:${esc(t.opponentGoals)}</td><td>${t.goalDiff>0?'+':''}${esc(t.goalDiff)}</td><td class="pts">${esc(t.points)}</td></tr>`;
   }).join('');
   $('table').innerHTML=`<table><thead><tr><th>#</th><th class="l">Verein</th><th>Sp</th><th class="wide">S</th><th class="wide">U</th><th class="wide">N</th><th class="wide">Tore</th><th>+/-</th><th>Pkt</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -219,7 +240,7 @@ function renderTb(d){
 }
 
 function err(){
-  const h='<div class="msg">Daten konnten nicht geladen werden.<br>Bist du online?<br><button class="retry">Nochmal versuchen</button></div>';
+  const h='<div class="msg">'+(LEAGUES[league].eu?'Für diese Liga sind noch keine Daten da.':'Daten konnten nicht geladen werden.<br>Bist du online?')+'<br><button class="retry">Nochmal versuchen</button></div>';
   $('matches').innerHTML=h;$('table').innerHTML=h;
 }
 document.addEventListener('click',e=>{if(e.target.closest('.retry'))show(true)});
@@ -248,7 +269,20 @@ function schedule(d){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cache[league])show(true)});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h in LEAGUES&&h!=league){league=h;md=null;chips();show()}});
 
-chips();setTab(tab);show();
+async function barca(){
+  let d;try{d=await load('PD')}catch(e){return}
+  const mine=d.all.filter(m=>m.team1.teamId==BARCA||m.team2.teamId==BARCA).sort((a,b)=>kick(a)-kick(b));
+  const last=mine.filter(m=>m.matchIsFinished).pop(),next=mine.find(m=>!m.matchIsFinished&&!m.off&&(m.live||kick(m)>Date.now()));
+  const pos=d.table.findIndex(t=>t.teamId==BARCA)+1;
+  const line=m=>{const s=score(m);return`${name(m.team1)} ${s?esc(s[0])+':'+esc(s[1]):'–'} ${name(m.team2)}`};
+  $('barca').innerHTML=`<strong>Barça · Platz ${pos||'?'}</strong>`
+    +(next?`<span>${next.live?'LIVE':'Nächstes Spiel: '+esc(dayFmt.format(kick(next)))+', '+timeFmt.format(kick(next))}: ${line(next)}</span>`:'')
+    +(last?`<span>Zuletzt: ${line(last)}</span>`:'');
+  $('barca').hidden=false;
+}
+$('barca').onclick=()=>{league='PD';md=null;store.set('lg',league);history.replaceState(null,'','#PD');chips();show()};
+
+chips();setTab(tab);show();barca();
 }
 </script>
 </body>
