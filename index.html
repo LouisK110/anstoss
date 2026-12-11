@@ -103,6 +103,34 @@ td.pts{font-weight:700;font-size:17px}
 .legend span{display:flex;align-items:center;gap:6px}
 .legend b{width:10px;height:10px;border-radius:2px}
 .fav{background:light-dark(#fff8db,#2a2610)}
+.m{cursor:pointer}
+.m:active{background:light-dark(#eef2ef,#17231c)}
+.pb{grid-column:1/-1;display:flex;height:5px;border-radius:3px;overflow:hidden;gap:2px;margin-top:2px}
+.pb i{display:block}
+.p1{background:var(--up)}.p0{background:#9ca3af}.p2{background:var(--cl)}
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}
+.sheet[hidden]{display:none}
+.sbox{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 20px);animation:up .25s ease-out}
+@media(min-width:600px){.sheet{align-items:center}.sbox{border-radius:22px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+.x{float:right;width:44px;height:44px;border:0;background:none;font-size:26px;color:var(--mute)}
+.vs{clear:both;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center;padding:6px 0 14px}
+.vs .ico,.vs .ph{width:54px;height:54px;margin:0 auto 6px;font-size:16px}
+.vs .t{font-weight:600;line-height:1.2}
+.big{font:700 44px/1 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
+.sub{color:var(--mute);font-size:14px;text-align:center}
+.sh{font:700 20px "Barlow Condensed","Arial Narrow",sans-serif;margin:18px 0 8px}
+.prob{display:flex;height:46px;border-radius:12px;overflow:hidden;gap:3px}
+.prob div{display:grid;place-items:center;color:#fff;font:700 18px "Barlow Condensed","Arial Narrow",sans-serif;min-width:34px;transition:flex-grow .6s ease-out}
+.prob div.p0{color:#111}
+.plab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px}
+.xg{text-align:center;font-size:14px;color:var(--mute);margin-top:8px}
+.goal{display:grid;grid-template-columns:1fr 46px 1fr;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.goal:last-child{border-bottom:0}
+.goal .r{text-align:right}
+.goal .mid{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.goal small{display:block;color:var(--mute);font-size:12px}
 .barca{display:block;width:100%;text-align:left;margin-bottom:14px;padding:12px 16px;border-radius:18px;border:0;color:#fff;background:linear-gradient(100deg,#0b3a82,#8c1238)}
 .barca[hidden]{display:none}
 .barca strong{font:700 22px "Barlow Condensed","Arial Narrow",sans-serif}
@@ -153,6 +181,7 @@ td.pts{font-weight:700;font-size:17px}
   </div>
 </main>
 
+<div class="sheet" id="sheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-label="Spiel-Details" id="sbox"></div></div>
 <script>
 {
 const API='https://api.openligadb.de';
@@ -175,6 +204,7 @@ const LEAGUES={
       legend:[['cl','Champions League'],['rel','Quali / Relegation'],['el','Europa League'],['down','Abstieg']]}
 };
 const BARCA=81;
+const isB=id=>!!LEAGUES[league].eu&&id==BARCA;
 const now0=new Date();
 const SEASON=now0.getMonth()>=6?now0.getFullYear():now0.getFullYear()-1;
 const $=id=>document.getElementById(id);
@@ -248,15 +278,16 @@ function renderMd(d){
   $('mdTitle').innerHTML=`${esc(LEAGUES[league].eu&&list[0]?list[0].group.groupName:md+'. Spieltag')}<small>${esc(LEAGUES[league].name)}${md==d.cur?' · aktuell':''}</small>`;
   $('prev').disabled=md<=1;$('next').disabled=md>=d.maxMd;
   if(!list.length){$('matches').innerHTML='<div class="msg">Keine Spiele gefunden.</div>';return}
-  let out='',last='';
-  for(const m of list){
+  let out='',last='';shown=list;
+  for(const [i,m] of list.entries()){
     const day=dayFmt.format(kick(m));
     if(day!=last){out+=`<div class="day">${esc(day)}</div>`;last=day}
     const s=score(m),live=isLive(m);
     const w1=s&&m.matchIsFinished&&s[0]>s[1],w2=s&&m.matchIsFinished&&s[1]>s[0];
     const sc=s?`<span class="sc${live?' live':''}">${esc(s[0])}:${esc(s[1])}</span>`:`<span class="sc pre">–:–</span>`;
     const when=live?`<span class="when live">LIVE</span>`:`<span class="when">${m.matchIsFinished?'Ende':m.off?'abges.':timeFmt.format(kick(m))}</span>`;
-    out+=`<div class="m${m.team1.teamId==BARCA||m.team2.teamId==BARCA?' fav':''}">${when}<span class="tm${w1?' win':''}">${icon(m.team1)}<span>${name(m.team1)}</span></span>${sc}<span class="tm a${w2?' win':''}">${icon(m.team2)}<span>${name(m.team2)}</span></span></div>`;
+    const pr=!m.matchIsFinished&&!live&&!m.off?prob(d,m):null;
+    out+=`<div class="m${isB(m.team1.teamId)||isB(m.team2.teamId)?' fav':''}" data-i="${i}" role="button" tabindex="0">${when}<span class="tm${w1?' win':''}">${icon(m.team1)}<span>${name(m.team1)}</span></span>${sc}<span class="tm a${w2?' win':''}">${icon(m.team2)}<span>${name(m.team2)}</span></span>${pr?bar(pr):''}</div>`;
   }
   $('matches').innerHTML=out;
 }
@@ -266,7 +297,7 @@ function renderTb(d){
   $('tbTitle').innerHTML=`Tabelle<small>${esc(L.name)} · nach ${esc(d.table[0]?.matches??0)} Spielen</small>`;
   const rows=d.table.map((t,i)=>{
     const r=i+1,z=L.zones(r,n),f=form(d,t.teamId??t.teamInfoId);
-    return`<tr${t.teamId==BARCA?' class="fav"':''}><td class="rk${z?' z-'+z:''}">${r}</td><td class="l team"><div class="tn">${icon(t)}<span>${esc(t.shortName||t.teamName)}</span></div><div class="form">${f.map(x=>x?`<i class="${x}" title="${x=='W'?'Sieg':x=='L'?'Niederlage':'Remis'}"></i>`:'').join('')}</div></td>`
+    return`<tr${isB(t.teamId)?' class="fav"':''}><td class="rk${z?' z-'+z:''}">${r}</td><td class="l team"><div class="tn">${icon(t)}<span>${esc(t.shortName||t.teamName)}</span></div><div class="form">${f.map(x=>x?`<i class="${x}" title="${x=='W'?'Sieg':x=='L'?'Niederlage':'Remis'}"></i>`:'').join('')}</div></td>`
      +`<td>${esc(t.matches)}</td><td class="wide">${esc(t.won)}</td><td class="wide">${esc(t.draw)}</td><td class="wide">${esc(t.lost)}</td><td class="wide">${esc(t.goals)}:${esc(t.opponentGoals)}</td><td>${t.goalDiff>0?'+':''}${esc(t.goalDiff)}</td><td class="pts">${esc(t.points)}</td></tr>`;
   }).join('');
   $('table').innerHTML=`<table><thead><tr><th>#</th><th class="l">Verein</th><th>Sp</th><th class="wide">S</th><th class="wide">U</th><th class="wide">N</th><th class="wide">Tore</th><th>+/-</th><th>Pkt</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -283,7 +314,7 @@ const tid=t=>t.teamId??t.teamInfoId;
 function ranking(rows){return rows.slice().sort((a,b)=>b.points-a.points||b.goalDiff-a.goalDiff||b.goals-a.goals)}
 function renderWi(d){
   if(!d.table.length){$('whatif').innerHTML='<div class="msg">Noch keine Tabelle.</div>';return}
-  if(wiLeague!=league){wiLeague=league;wiPick={};wiTeam=tid(d.table.find(t=>tid(t)==BARCA)||d.table[0])}
+  if(wiLeague!=league){wiLeague=league;wiPick={};wiTeam=tid(d.table.find(t=>isB(tid(t)))||d.table[0])}
   const next=d.all.filter(m=>!m.matchIsFinished&&!m.off&&kick(m)>Date.now()&&(m.team1.teamId==wiTeam||m.team2.teamId==wiTeam)&&(!m.stage||m.stage=='REGULAR_SEASON'||m.stage=='LEAGUE_STAGE')).sort((a,b)=>kick(a)-kick(b)).slice(0,3);
   const rows=d.table.map(t=>({id:tid(t),points:t.points,goalDiff:t.goalDiff,goals:t.goals}));
   const row=id=>rows.find(r=>r.id==id);
@@ -323,6 +354,62 @@ function renderKo(d){
   }
   $('ko').innerHTML=out;
 }
+
+function fact(n){let f=1;for(let i=2;i<=n;i++)f*=i;return f}
+function pois(l,k){return Math.exp(-l)*l**k/fact(k)}
+function prob(d,m){
+  const T=d.table,find=id=>T.find(t=>tid(t)==id);
+  const h=find(m.team1.teamId),a=find(m.team2.teamId);
+  const games=T.reduce((s,t)=>s+t.matches,0);
+  if(!h||!a||!games)return null;
+  const avg=Math.max(.5,T.reduce((s,t)=>s+t.goals,0)/games);
+  const rate=(t,k)=>{const w=t.matches/(t.matches+5);return w*((t[k]/Math.max(1,t.matches))/avg)+(1-w)};
+  const lh=avg*rate(h,'goals')*rate(a,'opponentGoals')*1.12,la=avg*rate(a,'goals')*rate(h,'opponentGoals')*.9;
+  let p1=0,p0=0,p2=0;
+  for(let i=0;i<=10;i++)for(let j=0;j<=10;j++){const p=pois(lh,i)*pois(la,j);if(i>j)p1+=p;else if(i==j)p0+=p;else p2+=p}
+  const t=p1+p0+p2;return{p1:p1/t,p0:p0/t,p2:p2/t,lh,la};
+}
+const pct=x=>Math.round(x*100);
+function bar(pr){return`<div class="pb" aria-hidden="true"><i class="p1" style="flex:${pr.p1}"></i><i class="p0" style="flex:${pr.p0}"></i><i class="p2" style="flex:${pr.p2}"></i></div>`}
+
+let shown=[];
+function goalsHtml(m){
+  const g=(m.goals||[]).slice().sort((a,b)=>(a.matchMinute??999)-(b.matchMinute??999));
+  if(!g.length){
+    if(LEAGUES[league].eu)return'<div class="sub">Torschützen gibt es für diese Liga im kostenlosen Datenpaket leider nicht.</div>';
+    return`<div class="sub">${score(m)&&(score(m)[0]+score(m)[1])>0?'Torschützen werden noch eingetragen.':'Noch keine Tore.'}</div>`;
+  }
+  let p1=0,p2=0;
+  return g.map(x=>{
+    const left=x.scoreTeam1>p1;p1=x.scoreTeam1;p2=x.scoreTeam2;
+    const nm=`${esc(x.goalGetterName||'Unbekannt')}${x.isPenalty?' (Elfm.)':''}${x.isOwnGoal?' (Eigentor)':''}`,mi=`<small>${x.matchMinute!=null?esc(x.matchMinute)+'. Minute':''}</small>`;
+    return`<div class="goal"><span>${left?'⚽ '+nm+mi:''}</span><span class="mid">${esc(x.scoreTeam1)}:${esc(x.scoreTeam2)}</span><span class="r">${left?'':nm+' ⚽'+mi}</span></div>`;
+  }).join('');
+}
+function openMatch(m){
+  const d=cache[league],s=score(m),live=isLive(m),pr=prob(d,m);
+  const st=live?'<span style="color:var(--live);font-weight:700">LIVE</span>':m.matchIsFinished?'Beendet':m.off?'Abgesagt / verlegt':esc(dayFmt.format(kick(m)))+', '+timeFmt.format(kick(m))+' Uhr';
+  let probHtml='';
+  if(pr){
+    probHtml=`<div class="sh">${m.matchIsFinished?'Chancen vor dem Spiel':'Siegchancen'}</div>
+    <div class="prob"><div class="p1" style="flex:0.001 1 0">${pct(pr.p1)}%</div><div class="p0" style="flex:0.001 1 0">${pct(pr.p0)}%</div><div class="p2" style="flex:0.001 1 0">${pct(pr.p2)}%</div></div>
+    <div class="plab"><span>Sieg ${name(m.team1)}</span><span>Remis</span><span>Sieg ${name(m.team2)}</span></div>
+    <div class="xg">Erwartete Tore ${pr.lh.toFixed(1).replace('.',',')} : ${pr.la.toFixed(1).replace('.',',')}<br><small>Geschätzt aus Toren und Gegentoren der Saison, mit Heimvorteil.</small></div>`;
+  }
+  $('sbox').innerHTML=`<div class="grab"></div><button class="x" id="sx" aria-label="Schließen">×</button>
+  <div class="vs"><div>${icon(m.team1)}<div class="t">${esc(m.team1.teamName)}</div></div>
+  <div><div class="big">${s?esc(s[0])+':'+esc(s[1]):'–:–'}</div><div class="sub">${st}</div></div>
+  <div>${icon(m.team2)}<div class="t">${esc(m.team2.teamName)}</div></div></div>
+  ${probHtml}<div class="sh">Tore</div>${goalsHtml(m)}`;
+  $('sheet').hidden=false;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!pr)return;const b=$('sbox').querySelectorAll('.prob div');[pr.p1,pr.p0,pr.p2].forEach((v,i)=>b[i].style.flex=v+' 1 0')}));
+  $('sx').focus();
+}
+function closeSheet(){$('sheet').hidden=true}
+$('sheet').addEventListener('click',e=>{if(e.target.id=='sheet'||e.target.closest('#sx'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')closeSheet()});
+$('matches').addEventListener('click',e=>{const r=e.target.closest('.m[data-i]');if(r)openMatch(shown[+r.dataset.i])});
+$('matches').addEventListener('keydown',e=>{if(e.key=='Enter'){const r=e.target.closest('.m[data-i]');if(r)openMatch(shown[+r.dataset.i])}});
 
 function err(){
   const h='<div class="msg">'+(LEAGUES[league].eu?'Für diese Liga sind noch keine Daten da.':'Daten konnten nicht geladen werden.<br>Bist du online?')+'<br><button class="retry">Nochmal versuchen</button></div>';
