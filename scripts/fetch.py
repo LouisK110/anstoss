@@ -40,6 +40,7 @@ def convert(standings, matches):
         has = full.get("home") is not None
         out.append({"matchDateTimeUTC": m["utcDate"],
                     "group": {"groupOrderID": number[m["_round"]], "groupName": m["_round"]},
+                    "stage": m.get("stage"),
                     "team1": team(m["homeTeam"]), "team2": team(m["awayTeam"]),
                     "matchIsFinished": status in ("FINISHED", "AWARDED"),
                     "live": status in ("IN_PLAY", "PAUSED"),
@@ -59,6 +60,12 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for code in CODES:
         data = convert(get(f"/competitions/{code}/standings")["standings"], get(f"/competitions/{code}/matches")["matches"])
+        try:  # Torjaeger sind Zusatz: faellt der Abruf aus, bleibt der Rest erhalten
+            data["scorers"] = [{"name": s["player"]["name"], "team": s["team"].get("shortName") or s["team"].get("name"),
+                                "goals": s["goals"]} for s in get(f"/competitions/{code}/scorers?limit=15")["scorers"]]
+        except Exception as e:
+            print(code, "keine Torjaeger:", e)
+            time.sleep(7)
         data["updated"] = dt.datetime.now(dt.timezone.utc).isoformat()
         with open(f"{OUT}/{code}.json", "w") as f:
             json.dump(data, f, separators=(",", ":"))
