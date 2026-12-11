@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e3d2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Anstoß">
+<title>Anstoß – Fußball-Übersicht</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f2,#0a120e);--card:light-dark(#fff,#121d17);--ink:light-dark(#0d1a13,#e9f1ec);--mute:light-dark(#5d6b63,#93a39a);--line:light-dark(#e2e7e3,#1f2d25);--pitch:#0e3d2b;--pitch2:#11492f;--live:#e11d48;--cl:#2563eb;--el:#f59e0b;--ecl:#14b8a6;--up:#16a34a;--rel:#f59e0b;--down:#dc2626}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;letter-spacing:.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #facc15;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{position:relative;overflow:hidden;color:#fff;background:repeating-linear-gradient(90deg,var(--pitch) 0 48px,var(--pitch2) 48px 96px);padding:calc(env(safe-area-inset-top) + 18px) max(4vw,16px) 0}
+.top svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.22}
+.brand{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.brand h1{margin:0;font-size:clamp(34px,8vw,48px);line-height:1}
+.brand small{color:#cfe6d9;font-size:14px}
+.leagues{position:relative;display:flex;gap:8px;overflow-x:auto;padding:16px 0 14px;scrollbar-width:none}
+.leagues::-webkit-scrollbar{display:none}
+.lg{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid rgba(255,255,255,.35);background:rgba(0,0,0,.15);color:#fff;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font-size:18px}
+.lg[aria-pressed=true]{background:#fff;color:var(--pitch);border-color:#fff}
+.lg:disabled{opacity:.45;cursor:default}
+.lg:disabled span{font-size:12px;font-family:Barlow;margin-left:4px}
+
+main{max-width:1240px;margin:0 auto;padding:14px max(3vw,12px) calc(env(safe-area-inset-bottom) + 28px)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--pitch);color:#fff}
+.cols{display:grid;gap:16px}
+@media(min-width:900px){.seg{display:none}.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.cols>section{display:block!important}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 8px;border-bottom:1px solid var(--line)}
+.head h2{margin:0;font-size:24px;text-align:center;flex:1;line-height:1.1}
+.head h2 small{display:block;font:500 13px Barlow;color:var(--mute)}
+.nav{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:none;font-size:22px;line-height:1}
+.nav:disabled{opacity:.3}
+.msg{padding:28px 16px;text-align:center;color:var(--mute)}
+.msg button{margin-top:10px;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--pitch);color:#fff}
+
+.day{padding:8px 14px 2px;font:600 13px Barlow;color:var(--mute);background:light-dark(#f7f9f7,#0f1913);border-bottom:1px solid var(--line)}
+.m{display:grid;grid-template-columns:44px minmax(0,1fr) 70px minmax(0,1fr);align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.m:last-child{border-bottom:0}
+.when{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tm{display:flex;align-items:center;gap:8px;font-weight:500;line-height:1.2;font-size:15px}
+.tm.a{flex-direction:row-reverse;text-align:right}
+.tm.win{font-weight:700}
+.ico{width:26px;height:26px;flex:none;object-fit:contain}
+.ph{width:26px;height:26px;flex:none;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--mute)}
+.sc{justify-self:center;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:22px;min-width:52px;text-align:center;padding:2px 6px;border-radius:8px;background:light-dark(#eef2ef,#1a2820);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc.pre{font-size:15px;font-family:Barlow;font-weight:500;color:var(--mute);background:none}
+.sc.live{background:var(--live);color:#fff;animation:pulse 2s infinite}
+.when.live{color:var(--live);font-weight:700}
+@keyframes pulse{50%{opacity:.75}}
+
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font:600 12px Barlow;color:var(--mute);text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
+th.l,td.l{text-align:left}
+td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.rk{width:34px;text-align:center;font-weight:600;border-left:4px solid transparent}
+td.team{white-space:normal}
+.tn{display:flex;align-items:center;gap:8px;font-weight:500;line-height:1.2}
+.form{display:flex;gap:3px;margin-top:4px;padding-left:34px}
+.form i{width:8px;height:8px;border-radius:50%}
+.W{background:var(--up)}.D{background:#9ca3af}.L{background:var(--down)}
+td.pts{font-weight:700;font-size:17px}
+.wide{display:none}
+@media(min-width:600px){.wide{display:table-cell}}
+.z-cl{border-left-color:var(--cl)!important}.z-el{border-left-color:var(--el)!important}.z-ecl{border-left-color:var(--ecl)!important}
+.z-up{border-left-color:var(--up)!important}.z-rel{border-left-color:var(--rel)!important}.z-down{border-left-color:var(--down)!important}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend b{width:10px;height:10px;border-radius:2px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <svg class="lines" viewBox="0 0 400 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g fill="none" stroke="#fff" stroke-width="2"><rect x="-10" y="10" width="420" height="200"/><line x1="200" y1="10" x2="200" y2="210"/><circle cx="200" cy="110" r="46"/><circle cx="200" cy="110" r="3" fill="#fff"/><rect x="-10" y="50" width="70" height="120"/><rect x="340" y="50" width="70" height="120"/></g>
+  </svg>
+  <div class="brand"><h1>Anstoß</h1><small id="season"></small></div>
+  <nav class="leagues" id="leagues" aria-label="Liga wählen"></nav>
+</header>
+
+<main>
+  <div class="seg" role="group" aria-label="Ansicht">
+    <button id="tMd" aria-pressed="true">Spieltag</button>
+    <button id="tTb" aria-pressed="false">Tabelle</button>
+  </div>
+  <div class="cols">
+    <section id="secMd">
+      <div class="card">
+        <div class="head">
+          <button class="nav" id="prev" aria-label="Voriger Spieltag">‹</button>
+          <h2 id="mdTitle">Spieltag<small>&nbsp;</small></h2>
+          <button class="nav" id="next" aria-label="Nächster Spieltag">›</button>
+        </div>
+        <div id="matches"><div class="msg">Lade Spiele …</div></div>
+      </div>
+    </section>
+    <section id="secTb" style="display:none">
+      <div class="card">
+        <div class="head"><h2 id="tbTitle">Tabelle<small>&nbsp;</small></h2></div>
+        <div id="table"><div class="msg">Lade Tabelle …</div></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+{
+const API='https://api.openligadb.de';
+const LEAGUES={
+  bl1:{name:'Bundesliga',chip:'1. Bundesliga',zones:(r,n)=>r<=4?'cl':r==5?'el':r==6?'ecl':r==n-2?'rel':r>n-2?'down':'',
+       legend:[['cl','Champions League'],['el','Europa League'],['ecl','Conference League'],['rel','Relegation'],['down','Abstieg']]},
+  bl2:{name:'2. Bundesliga',chip:'2. Bundesliga',zones:(r,n)=>r<=2?'up':r==3?'rel':r==n-2?'rel':r>n-2?'down':'',
+       legend:[['up','Aufstieg'],['rel','Relegation'],['down','Abstieg']]},
+  bl3:{name:'3. Liga',chip:'3. Liga',zones:(r,n)=>r<=2?'up':r==3?'rel':r>n-4?'down':'',
+       legend:[['up','Aufstieg'],['rel','Relegation'],['down','Abstieg']]}
+};
+const SOON=['Champions League','Premier League','La Liga','Serie A','Ligue 1'];
+const now0=new Date();
+const SEASON=now0.getMonth()>=6?now0.getFullYear():now0.getFullYear()-1;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const cache={};
+let league=(location.hash.slice(1) in LEAGUES)?location.hash.slice(1):(store.get('lg')||'bl1');
+if(!(league in LEAGUES))league='bl1';
+let md=null,tab=store.get('tab')||'md',timer=null;
+
+$('season').textContent='Saison '+SEASON+'/'+String(SEASON+1).slice(2);
+
+function chips(){
+  $('leagues').innerHTML=Object.entries(LEAGUES).map(([k,l])=>`<button class="lg" data-k="${k}" aria-pressed="${k==league}">${l.chip}</button>`).join('')
+   +SOON.map(s=>`<button class="lg" disabled>${s}<span>bald</span></button>`).join('');
+}
+$('leagues').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&b.dataset.k!=league){league=b.dataset.k;md=null;store.set('lg',league);history.replaceState(null,'','#'+league);chips();show()}});
+
+function setTab(t){tab=t;store.set('tab',t);$('tMd').setAttribute('aria-pressed',t=='md');$('tTb').setAttribute('aria-pressed',t=='tb');$('secMd').style.display=t=='md'?'block':'none';$('secTb').style.display=t=='tb'?'block':'none'}
+$('tMd').onclick=()=>setTab('md');$('tTb').onclick=()=>setTab('tb');
+
+async function getJSON(p){const r=await fetch(API+p,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
+
+async function load(k,force){
+  if(cache[k]&&!force)return cache[k];
+  const [table,all,cur]=await Promise.all([getJSON(`/getbltable/${k}/${SEASON}`),getJSON(`/getmatchdata/${k}/${SEASON}`),getJSON(`/getcurrentgroup/${k}`)]);
+  const byMd={};let maxMd=1;
+  for(const m of all){const g=m.group.groupOrderID;(byMd[g]=byMd[g]||[]).push(m);if(g>maxMd)maxMd=g}
+  return cache[k]={table,all,byMd,maxMd,cur:cur.groupOrderID||1};
+}
+
+function score(m){
+  const r=(m.matchResults||[]).find(x=>x.resultTypeID==2)||(m.matchIsFinished?(m.matchResults||[]).slice(-1)[0]:null);
+  if(r)return[r.pointsTeam1,r.pointsTeam2];
+  const g=(m.goals||[]).slice(-1)[0];
+  if(g)return[g.scoreTeam1,g.scoreTeam2];
+  return isLive(m)?[0,0]:null;
+}
+function kick(m){return new Date(m.matchDateTimeUTC)}
+function isLive(m){const t=kick(m),n=Date.now();return !m.matchIsFinished&&n>=t&&n<t.getTime()+130*60000}
+
+function form(d,teamId){
+  return d.all.filter(m=>m.matchIsFinished&&(m.team1.teamId==teamId||m.team2.teamId==teamId))
+    .sort((a,b)=>kick(b)-kick(a)).slice(0,5).reverse().map(m=>{const s=score(m);if(!s)return'';const h=m.team1.teamId==teamId;const me=h?s[0]:s[1],op=h?s[1]:s[0];return me>op?'W':me<op?'L':'D'});
+}
+
+function icon(t){
+  const tla=esc((t.tla||t.shortName||'').slice(0,3));
+  return t.teamIconUrl?`<img class="ico" src="${esc(t.teamIconUrl)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=ph>${tla}</span>'">`:`<span class="ph">${tla}</span>`;
+}
+const name=t=>esc(t.shortName||t.teamName);
+const dayFmt=new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Berlin'});
+const timeFmt=new Intl.DateTimeFormat('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+
+function renderMd(d){
+  const list=(d.byMd[md]||[]).slice().sort((a,b)=>kick(a)-kick(b));
+  $('mdTitle').innerHTML=`${md}. Spieltag<small>${esc(LEAGUES[league].name)}${md==d.cur?' · aktuell':''}</small>`;
+  $('prev').disabled=md<=1;$('next').disabled=md>=d.maxMd;
+  if(!list.length){$('matches').innerHTML='<div class="msg">Keine Spiele gefunden.</div>';return}
+  let out='',last='';
+  for(const m of list){
+    const day=dayFmt.format(kick(m));
+    if(day!=last){out+=`<div class="day">${esc(day)}</div>`;last=day}
+    const s=score(m),live=isLive(m);
+    const w1=s&&m.matchIsFinished&&s[0]>s[1],w2=s&&m.matchIsFinished&&s[1]>s[0];
+    const sc=s?`<span class="sc${live?' live':''}">${esc(s[0])}:${esc(s[1])}</span>`:`<span class="sc pre">–:–</span>`;
+    const when=live?`<span class="when live">LIVE</span>`:`<span class="when">${m.matchIsFinished?'Ende':timeFmt.format(kick(m))}</span>`;
+    out+=`<div class="m">${when}<span class="tm${w1?' win':''}">${icon(m.team1)}<span>${name(m.team1)}</span></span>${sc}<span class="tm a${w2?' win':''}">${icon(m.team2)}<span>${name(m.team2)}</span></span></div>`;
+  }
+  $('matches').innerHTML=out;
+}
+
+function renderTb(d){
+  const L=LEAGUES[league],n=d.table.length;
+  $('tbTitle').innerHTML=`Tabelle<small>${esc(L.name)} · nach ${esc(d.table[0]?.matches??0)} Spielen</small>`;
+  const rows=d.table.map((t,i)=>{
+    const r=i+1,z=L.zones(r,n),f=form(d,t.teamId??t.teamInfoId);
+    return`<tr><td class="rk${z?' z-'+z:''}">${r}</td><td class="l team"><div class="tn">${icon(t)}<span>${esc(t.shortName||t.teamName)}</span></div><div class="form">${f.map(x=>x?`<i class="${x}" title="${x=='W'?'Sieg':x=='L'?'Niederlage':'Remis'}"></i>`:'').join('')}</div></td>`
+     +`<td>${esc(t.matches)}</td><td class="wide">${esc(t.won)}</td><td class="wide">${esc(t.draw)}</td><td class="wide">${esc(t.lost)}</td><td class="wide">${esc(t.goals)}:${esc(t.opponentGoals)}</td><td>${t.goalDiff>0?'+':''}${esc(t.goalDiff)}</td><td class="pts">${esc(t.points)}</td></tr>`;
+  }).join('');
+  $('table').innerHTML=`<table><thead><tr><th>#</th><th class="l">Verein</th><th>Sp</th><th class="wide">S</th><th class="wide">U</th><th class="wide">N</th><th class="wide">Tore</th><th>+/-</th><th>Pkt</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $('legend').innerHTML=L.legend.map(([c,t])=>`<span><b style="background:var(--${c})"></b>${t}</span>`).join('')+'<span><b class="W" style="border-radius:50%"></b>Form: letzte 5 Spiele</span>';
+}
+
+function err(){
+  const h='<div class="msg">Daten konnten nicht geladen werden.<br>Bist du online?<br><button class="retry">Nochmal versuchen</button></div>';
+  $('matches').innerHTML=h;$('table').innerHTML=h;
+}
+document.addEventListener('click',e=>{if(e.target.closest('.retry'))show(true)});
+
+async function show(force){
+  const k=league;
+  if(!cache[k]){$('matches').innerHTML='<div class="msg">Lade Spiele …</div>';$('table').innerHTML='<div class="msg">Lade Tabelle …</div>'}
+  let d;try{d=await load(k,force)}catch(e){if(k==league)err();return}
+  if(k!=league)return;
+  if(md==null)md=d.cur;
+  renderMd(d);renderTb(d);schedule(d);
+}
+
+function step(x){const d=cache[league];if(!d)return;const n=md+x;if(n<1||n>d.maxMd)return;md=n;renderMd(d)}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+let tx=null,ty=null;
+$('matches').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('matches').addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1);tx=null},{passive:true});
+document.addEventListener('keydown',e=>{if(e.key=='ArrowLeft')step(-1);if(e.key=='ArrowRight')step(1)});
+
+function schedule(d){
+  clearTimeout(timer);
+  const live=d.all.some(isLive);
+  timer=setTimeout(()=>{if(!document.hidden)show(true);else schedule(d)},live?60000:15*60000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cache[league])show(true)});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h in LEAGUES&&h!=league){league=h;md=null;chips();show()}});
+
+chips();setTab(tab);show();
+}
+</script>
+</body>
+</html>
