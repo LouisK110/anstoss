@@ -66,6 +66,15 @@ if __name__ == "__main__":
         except Exception as e:
             print(code, "keine Torjaeger:", e)
             time.sleep(7)
+        try:  # Vereinsinfos und Kader: ein Abruf pro Liga
+            data["teams"] = {str(t["id"]): {"venue": t.get("venue"), "founded": t.get("founded"),
+                             "coach": (t.get("coach") or {}).get("name"),
+                             "squad": [{"name": p.get("name"), "pos": p.get("position"), "dob": p.get("dateOfBirth"),
+                                        "nat": p.get("nationality")} for p in t.get("squad") or []]}
+                             for t in get(f"/competitions/{code}/teams")["teams"]}
+        except Exception as e:
+            print(code, "keine Vereinsinfos:", e)
+            time.sleep(7)
         data["updated"] = dt.datetime.now(dt.timezone.utc).isoformat()
         with open(f"{OUT}/{code}.json", "w") as f:
             json.dump(data, f, separators=(",", ":"))
