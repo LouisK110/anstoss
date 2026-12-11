@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e3d2b">
+<meta name="theme-color" content="#07090c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -148,6 +148,34 @@ tbody tr{cursor:pointer}
 .barca[hidden]{display:none}
 .barca strong{font:700 22px "Barlow Condensed","Arial Narrow",sans-serif}
 .barca span{display:block;font-size:14px}
+
+:root,:root[data-theme]{color-scheme:dark;--bg:#07090c;--card:#10151b;--ink:#eaf2ea;--mute:#8696a6;--line:#1d2530;--pitch:#c6ff3d;--acc:#c6ff3d;--on:#07090c;--up:#c6ff3d;--cl:#3da3ff;--el:#ffb020;--ecl:#2dd4bf;--rel:#ffb020;--down:#ff4d5e;--live:#ff3b5c}
+body{background:var(--bg)}
+.top{background:#07090c;border-bottom:1px solid var(--line)}
+.top svg.lines{opacity:.07}
+.top svg.lines g{stroke:var(--acc)}
+.brand h1{text-transform:uppercase;letter-spacing:.04em}
+.brand h1::after{content:".";color:var(--acc)}
+.brand small{color:var(--mute)}
+.lg{background:none;border:1px solid #2a3340;color:var(--mute)}
+.lg[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.seg,.card{background:var(--card);border-color:var(--line)}
+.seg button[aria-pressed=true],.msg button,.pick button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.day{background:#0b0f13;letter-spacing:.03em;text-transform:uppercase;font-size:12px}
+.sc{background:#0b0f13;color:var(--acc);border:1px solid var(--line)}
+.sc.pre{border:0}
+.sc.live{background:var(--live);color:#fff;border-color:var(--live)}
+.fav{background:#141c0c}
+.barca{background:var(--card);border:1px solid var(--line);border-left:4px solid #a50044;border-radius:0 18px 18px 0;color:var(--ink)}
+.barca strong{color:var(--acc)}
+.nav{border-color:var(--line);color:var(--acc)}
+td.pts,.big,.stat b{color:var(--acc)}
+.big{color:var(--ink)}
+.prob .p1,.res{color:var(--on)!important}
+.p0{background:#4a5563}.prob div.p0{color:#eaf2ea}
+.sbox{background:#0d1217;border:1px solid var(--line)}
+.stat{background:#0b0f13}
+.W{background:var(--acc)}
 </style>
 </head>
 <body>
