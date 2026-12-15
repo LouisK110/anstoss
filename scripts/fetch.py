@@ -115,3 +115,9 @@ if __name__ == "__main__":
         with open(f"{OUT}/{code}.json", "w") as f:
             json.dump(data, f, separators=(",", ":"))
         print(code, len(data["table"]), "Teams,", len(data["all"]), "Spiele")
+        if code == "PD":  # zur Kontrolle: Barcas juengste Spiele im Protokoll
+            mine = [m for m in data["all"] if 81 in (m["team1"]["teamId"], m["team2"]["teamId"])]
+            for m in [x for x in mine if x["matchIsFinished"]][-2:] + [x for x in mine if not x["matchIsFinished"]][:2]:
+                r = m["matchResults"][0] if m["matchResults"] else None
+                print("Barca:", m["matchDateTimeUTC"], m["team1"]["shortName"], "-", m["team2"]["shortName"],
+                      f'{r["pointsTeam1"]}:{r["pointsTeam2"]}' if r else "offen", "fertig" if m["matchIsFinished"] else "")
