@@ -75,6 +75,15 @@ if __name__ == "__main__":
         except Exception as e:
             print(code, "keine Vereinsinfos:", e)
             time.sleep(7)
+        try:  # Vorsaison als Ausgangswert fuer die Tipps
+            season = get(f"/competitions/{code}/standings")["season"]["startDate"][:4]
+            st = get(f"/competitions/{code}/standings?season={int(season) - 1}")["standings"]
+            data["prev"] = [{"teamId": r["team"]["id"], "matches": r["playedGames"], "goals": r["goalsFor"],
+                             "opponentGoals": r["goalsAgainst"]}
+                            for r in next((s["table"] for s in st if s.get("type") == "TOTAL"), [])]
+        except Exception as e:
+            print(code, "keine Vorsaison:", e)
+            time.sleep(7)
         data["updated"] = dt.datetime.now(dt.timezone.utc).isoformat()
         with open(f"{OUT}/{code}.json", "w") as f:
             json.dump(data, f, separators=(",", ":"))
