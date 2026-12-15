@@ -187,6 +187,25 @@ td.pts,.big,.stat b{color:var(--acc)}
 .why li{margin:3px 0}
 .aiw{background:#0b0f13;border-left:3px solid var(--acc);padding:8px 12px;margin-bottom:8px;font-size:14px}
 .aiw b{display:block;color:var(--acc);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+
+:root,:root[data-theme]{--c1:#a50044;--o1:#fff;--c2:#004d98;--c3:#edbb00;
+ --bg:color-mix(in srgb,var(--c2) 22%,#05070d);--card:color-mix(in srgb,var(--c2) 32%,#090c15);--line:color-mix(in srgb,var(--c2) 50%,#11151f);
+ --acc:var(--c3);--on:#111;--mute:#a9b5cc;--up:#3ddc84}
+.top{background:var(--bg);border-bottom:0;padding-top:calc(env(safe-area-inset-top) + 26px)}
+.top::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(90deg,var(--c1) 0 20%,var(--c2) 20% 40%)}
+.top svg.lines{opacity:.06}
+.brand h1::after{color:var(--c3)}
+.lg[aria-pressed=true],.seg button[aria-pressed=true],.msg button,.pick button[aria-pressed=true]{background:var(--c1);border-color:var(--c1);color:var(--o1)}
+.barca{background:var(--c1);color:var(--o1);border:0;border-radius:18px}
+.barca strong{color:var(--o1)}
+.barca span{opacity:.9}
+.fav{background:color-mix(in srgb,var(--c1) 22%,var(--card))}
+.day,.sc,.stat,.aiw{background:color-mix(in srgb,var(--c2) 20%,#070a12)}
+.sbox{background:var(--card)}
+.p1{background:var(--c3)}.prob .p1{color:var(--on)!important}
+.p2{background:#8fb4ff}.prob .p2{color:#111}
+.theme{font:500 13px Barlow,sans-serif;color:var(--mute);display:flex;align-items:center;gap:6px}
+.theme select{width:auto;min-height:36px;padding:0 8px;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -195,7 +214,8 @@ td.pts,.big,.stat b{color:var(--acc)}
   <svg class="lines" viewBox="0 0 400 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <g fill="none" stroke="#fff" stroke-width="2"><rect x="-10" y="10" width="420" height="200"/><line x1="200" y1="10" x2="200" y2="210"/><circle cx="200" cy="110" r="46"/><circle cx="200" cy="110" r="3" fill="#fff"/><rect x="-10" y="50" width="70" height="120"/><rect x="340" y="50" width="70" height="120"/></g>
   </svg>
-  <div class="brand"><h1>Anstoß</h1><small id="season"></small></div>
+  <div class="brand"><h1>Anstoß</h1><label class="theme">Farben <select id="theme" aria-label="Vereinsfarben"></select></label></div>
+  <div style="position:relative;margin-top:2px"><small id="season" style="color:var(--mute);font-size:13px"></small></div>
   <nav class="leagues" id="leagues" aria-label="Liga wählen"></nav>
 </header>
 
@@ -594,6 +614,24 @@ async function barca(){
   $('barca').hidden=false;
 }
 $('barca').onclick=()=>{league='PD';md=null;store.set('lg',league);history.replaceState(null,'','#PD');chips();show()};
+
+const THEMES={
+ 'Barça':['#a50044','#fff','#004d98','#edbb00'],'Real Madrid':['#febe10','#111','#00529f','#ffffff'],
+ 'Bayern':['#dc052d','#fff','#0066b2','#ffffff'],'Dortmund':['#fde100','#111','#2a2a2a','#fde100'],
+ 'Leverkusen':['#e32221','#fff','#2a2a2a','#ffffff'],'Stuttgart':['#e32219','#fff','#3a3a3a','#ffffff'],
+ 'Frankfurt':['#e1000f','#fff','#2a2a2a','#ffffff'],'Freiburg':['#e2001a','#fff','#2a2a2a','#ffffff'],
+ 'HSV':['#0a3f86','#fff','#0a3f86','#ffffff'],'Schalke':['#004d9d','#fff','#004d9d','#ffffff'],
+ 'Liverpool':['#c8102e','#fff','#00b2a9','#f6eb61'],'Man City':['#6cabdd','#111','#1c2c5b','#ffffff'],
+ 'Arsenal':['#ef0107','#fff','#063672','#ffffff'],'Juventus':['#ffffff','#111','#2a2a2a','#ffffff'],
+ 'Inter':['#0068a8','#fff','#2a2a2a','#a29161'],'Milan':['#fb090b','#fff','#2a2a2a','#ffffff'],
+ 'PSG':['#da291c','#fff','#004170','#ffffff'],'Flutlicht':['#c6ff3d','#07090c','#1a1f26','#c6ff3d']};
+function theme(n){if(!(n in THEMES))n='Barça';const [c1,o1,c2,c3]=THEMES[n],r=document.documentElement.style;
+ r.setProperty('--c1',c1);r.setProperty('--o1',o1);r.setProperty('--c2',c2);r.setProperty('--c3',c3);
+ document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||c2;
+ store.set('theme',n);$('theme').value=n}
+$('theme').innerHTML=Object.keys(THEMES).map(n=>`<option>${esc(n)}</option>`).join('');
+$('theme').onchange=e=>theme(e.target.value);
+theme(store.get('theme')||'Barça');
 
 chips();setTab(tab);show();barca();
 }
