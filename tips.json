@@ -1,0 +1,40 @@
+{
+  "bl1": {
+    "FC Bayern München | SV Werder Bremen": {
+      "tip": "2:1",
+      "why": "Bayern muss ohne Kane, Musiala, Neuer, Laimer, Saibari und den rotgesperrten Kimmich auskommen und verlor zuletzt 1:3 in Hoffenheim, hat aber Heimvorteil und gewann die letzten vier Duelle. Bremen fehlen der gelb-rot-gesperrte Friedl, Weiser, Stage und Topp, nach dem 0:3 gegen Leverkusen ist die Defensive anfällig."
+    },
+    "Bayer 04 Leverkusen | Eintracht Frankfurt": {
+      "tip": "3:1",
+      "why": "Leverkusen (Platz 2) kommt vom 3:0 in Bremen und gewann die letzten drei Duelle mit Frankfurt, auch wenn Andrich, Terrier und Eichhorn fehlen und Schick fraglich ist. Frankfurt holte zuletzt ein 2:2 in Gladbach und muss auf Højlund, Koch und Ngankam verzichten."
+    },
+    "FC Augsburg | SC Paderborn 07": {
+      "tip": "2:1",
+      "why": "Augsburg (Platz 9) verlor zuletzt 2:4 in Dortmund, trifft aber verlässlich und hat Heimvorteil; Mounie fehlt, Banks ist wieder einsatzbereit. Paderborn (Platz 15) kassierte ein 1:4 gegen Elversberg und ist ohne Curda (Oberschenkelbruch) und Gayret geschwächt."
+    },
+    "1. FSV Mainz 05 | 1. FC Köln": {
+      "tip": "1:1",
+      "why": "Beide haben 16 Punkte: Mainz verlor zuletzt 1:4 gegen Freiburg und muss auf Potulski verzichten, Köln gewann 4:1 in Leipzig. Kölns Ausfallliste ist aber lang (Torwart Schwäbe, Skhiri, Dallinga, Hubers, Schmied), daher ein enges Spiel."
+    },
+    "SV 07 Elversberg | Hamburger SV": {
+      "tip": "2:0",
+      "why": "Elversberg (Platz 8) ist mit einem 5:2 gegen Stuttgart und einem 4:1 in Paderborn in Form und hat nur Campbell und Mickelson verletzt. Der HSV (Platz 14) verlor 1:3 gegen Schalke, hat erst 13 Tore erzielt und muss auf Omari, Nadir, Muheim und Remberg verzichten."
+    },
+    "RB Leipzig | Borussia Dortmund": {
+      "tip": "2:2",
+      "why": "Leipzig verlor zuletzt 1:3 gegen Mainz und 1:4 in Köln und muss ohne Seiwald, Ouédraogo und Guiu auskommen, hat aber die offensivstärkere Bilanz (36 Tore). Tabellenführer Dortmund (4:2 gegen Augsburg) fehlen Torwart Kobel, der gelbgesperrte Nmecha, Can und Konstantelias."
+    },
+    "SC Freiburg | VfB Stuttgart": {
+      "tip": "2:1",
+      "why": "Freiburg (Platz 3) gewann zuletzt 4:1 in Mainz, hat mit 14 Gegentoren eine der besten Defensiven und nur Scherhant verletzt. Stuttgart (Platz 10) siegte 2:1 gegen Union, muss aber ohne Chabot und Spalt antreten."
+    },
+    "1. FC Union Berlin | TSG Hoffenheim": {
+      "tip": "1:2",
+      "why": "Union (Platz 17) hat erst ein Spiel gewonnen, verlor zuletzt zweimal in Folge und muss auf Köhn (Rot), Uduokhai, Khedira, Skov, Nsoki, Juranovic und Markgraf verzichten. Hoffenheim kommt vom 3:1 gegen Bayern, ohne die gesperrten Kabak und Burger sowie Hajdari und Gendrey, Kramarić ist fraglich."
+    },
+    "FC Schalke 04 | Borussia Mönchengladbach": {
+      "tip": "2:1",
+      "why": "Schalke gewann zuletzt 3:1 beim HSV und hat Heimvorteil, trotz der Ausfälle von Lasme, Dina Ebimbe und Wober. Gladbach (Letzter, 1 Sieg, 34 Gegentore) holte ein 2:2 gegen Frankfurt und muss auf Hashioka, Leopold und Ullrich verzichten."
+    }
+  }
+}
