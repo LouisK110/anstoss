@@ -183,6 +183,13 @@ td.pts,.big,.stat b{color:var(--acc)}
 .aibtn b{display:block;font-size:16px}
 .aibtn span{display:block;font-size:12px;color:var(--mute)}
 .sc.tip.ai{background:var(--acc);color:var(--on)}.sc.tip.ai small{color:var(--on)}
+.tg{grid-column:1/-1;text-align:center;font-size:12px;color:var(--mute);margin-top:-2px}
+.tg b{font-weight:600}
+.g3{color:var(--c3,#edbb00)}.g1{color:#3ddc84}.g0{color:#ff6b7a}
+.sum{padding:12px 14px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--c2) 20%,#070a12)}
+.sumrow{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;font-weight:600}
+.sumrow b{margin-left:auto;font-size:22px;color:var(--acc)}
+.sum small{display:block;color:var(--mute);font-size:12px;margin-top:4px}
 .why{margin:0;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.5}
 .why li{margin:3px 0}
 .aiw{background:#0b0f13;border-left:3px solid var(--acc);padding:8px 12px;margin-bottom:8px;font-size:14px}
@@ -377,11 +384,18 @@ So gehst du vor:
     const s=score(m),live=isLive(m);
     const w1=s&&m.matchIsFinished&&s[0]>s[1],w2=s&&m.matchIsFinished&&s[1]>s[0];
     const tp=!s&&!m.off&&!m.matchIsFinished?(aiTip(m)?.tip?.split(':')||prob(d,m)?.tip):null;
+    const done=m.matchIsFinished&&s?tipOf(d,m):null,gd=done?grade(done.t,s):null;
     const sc=s?`<span class="sc${live?' live':''}">${esc(s[0])}:${esc(s[1])}</span>`:tp?`<span class="sc tip${aiTip(m)?' ai':''}"><small>${aiTip(m)?'Claude':'Tipp'}</small>${esc(tp[0])}:${esc(tp[1])}</span>`:`<span class="sc pre">–:–</span>`;
     const when=live?`<span class="when live">LIVE</span>`:`<span class="when">${m.matchIsFinished?'Ende':m.off?'abges.':timeFmt.format(kick(m))}</span>`;
     const pr=!m.matchIsFinished&&!live&&!m.off?prob(d,m):null;
-    out+=`<div class="m${isB(m.team1.teamId)||isB(m.team2.teamId)?' fav':''}" data-i="${i}" role="button" tabindex="0">${when}<span class="tm${w1?' win':''}">${icon(m.team1)}<span>${name(m.team1)}</span></span>${sc}<span class="tm a${w2?' win':''}">${icon(m.team2)}<span>${name(m.team2)}</span></span>${pr?bar(pr):''}</div>`;
+    out+=`<div class="m${isB(m.team1.teamId)||isB(m.team2.teamId)?' fav':''}" data-i="${i}" role="button" tabindex="0">${when}<span class="tm${w1?' win':''}">${icon(m.team1)}<span>${name(m.team1)}</span></span>${sc}<span class="tm a${w2?' win':''}">${icon(m.team2)}<span>${name(m.team2)}</span></span>${pr?bar(pr):''}${done?`<div class="tg"><span>${done.ai?'Claude':'Tipp'} ${esc(done.t[0])}:${esc(done.t[1])}</span> <b class="g${gd}">${GL[gd]}${gd?' +'+gd:''}</b></div>`:''}</div>`;
   }
+  const b=bilanz(d,list),se=season(d);
+  if(b.n)out+=`<div class="sum"><div class="sh" style="margin:0 0 4px">Tipp-Bilanz ${md==d.cur&&b.n<list.length?'bisher':''}</div>
+   <div class="sumrow"><span class="g3">${b.ex} exakt</span><span class="g1">${b.te} Tendenz</span><span class="g0">${b.no} daneben</span><b>${b.p} Pkt</b></div>
+   ${b.ai.n?`<small>Davon Claude-Tipps: ${b.ai.n} Spiele, ${b.ai.p} Punkte</small>`:''}
+   ${se.n?`<small>Ganze Saison: ${Math.round((se.ex+se.te)/se.n*100)} % richtige Tendenz, ${se.ex} exakt in ${se.n} Spielen · ${(se.p/se.n).toFixed(2).replace('.',',')} Pkt pro Spiel</small>`:''}
+   <small>Wertung: exaktes Ergebnis 3 Punkte, richtige Tendenz 1 Punkt.</small></div>`;
   $('matches').innerHTML=out;
 }
 
@@ -496,7 +510,7 @@ function goalsHtml(m){
   }).join('');
 }
 function openMatch(m){
-  const d=cache[league],s=score(m),live=isLive(m),pr=prob(d,m);
+  const d=cache[league],s=score(m),live=isLive(m),pr=m.matchIsFinished?pre(d,m):prob(d,m);
   const st=live?'<span style="color:var(--live);font-weight:700">LIVE</span>':m.matchIsFinished?'Beendet':m.off?'Abgesagt / verlegt':esc(dayFmt.format(kick(m)))+', '+timeFmt.format(kick(m))+' Uhr';
   let probHtml='';
   if(pr){
@@ -509,7 +523,8 @@ function openMatch(m){
   <div class="vs"><div data-team="${esc(m.team1.teamId)}">${icon(m.team1)}<div class="t">${esc(m.team1.teamName)}</div></div>
   <div><div class="big">${s?esc(s[0])+':'+esc(s[1]):'–:–'}</div><div class="sub">${st}</div></div>
   <div data-team="${esc(m.team2.teamId)}">${icon(m.team2)}<div class="t">${esc(m.team2.teamName)}</div></div></div>
-  ${probHtml}${pr&&!m.matchIsFinished&&!live?(()=>{const ai=aiTip(m),t=ai?.tip||pr.tip.join(':');return`<div class="sh">Tipp: <span style="color:var(--acc)">${esc(t)}</span></div>
+  ${probHtml}${m.matchIsFinished&&s?(()=>{const t=tipOf(d,m);if(!t)return'';const g=grade(t.t,s),ai=aiTip(m);
+    return`<div class="sh">${t.ai?'Claude-Tipp':'Tipp'} vor dem Spiel: <span style="color:var(--acc)">${esc(t.t[0])}:${esc(t.t[1])}</span> <b class="g${g}" style="font-size:16px">${GL[g]}${g?' +'+g:''}</b></div>${ai?.why?`<div class="aiw"><b>Claude-Analyse</b>${esc(ai.why)}</div>`:''}`})():''}${pr&&!m.matchIsFinished&&!live?(()=>{const ai=aiTip(m),t=ai?.tip||pr.tip.join(':');return`<div class="sh">Tipp: <span style="color:var(--acc)">${esc(t)}</span></div>
   ${ai?.why?`<div class="aiw"><b>Claude-Analyse</b>${esc(ai.why)}</div>`:''}<ul class="why">${pr.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`})():''}<div class="sh">Tore</div>${goalsHtml(m)}`;
   $('sheet').hidden=false;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!pr)return;const b=$('sbox').querySelectorAll('.prob div');[pr.p1,pr.p0,pr.p2].forEach((v,i)=>b[i].style.flex=v+' 1 0')}));
@@ -570,6 +585,27 @@ $('sheet').addEventListener('click',e=>{if(e.target.id=='sheet'||e.target.closes
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closeSheet()});
 $('matches').addEventListener('click',e=>{const r=e.target.closest('.m[data-i]');if(r)openMatch(shown[+r.dataset.i])});
 $('matches').addEventListener('keydown',e=>{if(e.key=='Enter'){const r=e.target.closest('.m[data-i]');if(r)openMatch(shown[+r.dataset.i])}});
+
+function pre(d,m){
+  d._pre=d._pre||new Map();const k=m.matchID??(m.matchDateTimeUTC+m.team1.teamId+'-'+m.team2.teamId);
+  if(d._pre.has(k))return d._pre.get(k);
+  const t0=kick(m),all=d.all.filter(x=>kick(x)<t0),rows={};
+  for(const t of d.table)rows[tid(t)]={teamId:tid(t),teamName:t.teamName,shortName:t.shortName,tla:t.tla,teamIconUrl:t.teamIconUrl,matches:0,won:0,draw:0,lost:0,goals:0,opponentGoals:0,points:0,goalDiff:0};
+  for(const x of all){const sc=score(x);if(!x.matchIsFinished||!sc)continue;
+    for(const [id,g,o] of [[x.team1.teamId,sc[0],sc[1]],[x.team2.teamId,sc[1],sc[0]]]){const r=rows[id];if(!r)continue;
+      r.matches++;r.goals+=g;r.opponentGoals+=o;r.goalDiff+=g-o;if(g>o){r.won++;r.points+=3}else if(g==o){r.draw++;r.points++}else r.lost++}}
+  const table=Object.values(rows).sort((a,b)=>b.points-a.points||b.goalDiff-a.goalDiff||b.goals-a.goals);
+  const r=prob({table,all},m);d._pre.set(k,r);return r;
+}
+function tipOf(d,m){const ai=aiTip(m);if(ai?.tip&&/^\d+:\d+$/.test(ai.tip))return{t:ai.tip.split(':').map(Number),ai:true};
+  const p=m.matchIsFinished?pre(d,m):prob(d,m);return p?{t:p.tip,ai:false}:null}
+function grade(t,s){const sg=x=>Math.sign(x[0]-x[1]);if(t[0]==s[0]&&t[1]==s[1])return 3;return sg(t)==sg(s)?1:0}
+const GL=['daneben','Tendenz','','exakt'];
+function bilanz(d,ms){let n=0,p=0,c=[0,0,0,0],ai={n:0,p:0};
+  for(const m of ms){const s=score(m);if(!m.matchIsFinished||!s)continue;const t=tipOf(d,m);if(!t)continue;
+    const g=grade(t.t,s);n++;p+=g;c[g]++;if(t.ai){ai.n++;ai.p+=g}}
+  return{n,p,ex:c[3],te:c[1],no:c[0],ai}}
+function season(d){if(!d._season)d._season=bilanz(d,d.all);return d._season}
 
 function err(){
   const h='<div class="msg">'+(LEAGUES[league].eu?'Für diese Liga sind noch keine Daten da.':'Daten konnten nicht geladen werden.<br>Bist du online?')+'<br><button class="retry">Nochmal versuchen</button></div>';
