@@ -318,15 +318,17 @@ async function getJSON(p){const r=await fetch(API+p,{cache:'no-store'});if(!r.ok
 
 async function load(k,force){
   if(cache[k]&&!force)return cache[k];
+  const prevP=cache[k]?.prev?Promise.resolve(cache[k].prev):fetch(`data/prev_${k}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]);
   let table,all,cur,scorers=[],teams={},prev=[];
   if(LEAGUES[k].eu){
     const r=await fetch(`data/${k}.json`,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
-    const j=await r.json();table=j.table;all=j.all;cur={groupOrderID:j.cur};prev=j.prev||[];scorers=j.scorers||[];teams=j.teams||{};
+    const j=await r.json();table=j.table;all=j.all;cur={groupOrderID:j.cur};scorers=j.scorers||[];teams=j.teams||{};
   }else{
     let gg;
-    [table,all,cur,gg,prev]=await Promise.all([getJSON(`/getbltable/${k}/${SEASON}`),getJSON(`/getmatchdata/${k}/${SEASON}`),getJSON(`/getcurrentgroup/${k}`),getJSON(`/getgoalgetters/${k}/${SEASON}`).catch(()=>[]),getJSON(`/getbltable/${k}/${SEASON-1}`).catch(()=>[])]);
+    [table,all,cur,gg]=await Promise.all([getJSON(`/getbltable/${k}/${SEASON}`),getJSON(`/getmatchdata/${k}/${SEASON}`),getJSON(`/getcurrentgroup/${k}`),getJSON(`/getgoalgetters/${k}/${SEASON}`).catch(()=>[])]);
     scorers=gg.filter(g=>g.goalGetterName).sort((a,b)=>b.goalCount-a.goalCount).slice(0,15).map(g=>({name:g.goalGetterName,goals:g.goalCount}));
   }
+  prev=await prevP;
   const byMd={};let maxMd=1;
   for(const m of all){const g=m.group.groupOrderID;(byMd[g]=byMd[g]||[]).push(m);if(g>maxMd)maxMd=g}
   return cache[k]={table,all,byMd,maxMd,scorers,teams,prev,cur:cur.groupOrderID||1};

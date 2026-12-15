@@ -53,11 +53,46 @@ def convert(standings, matches):
     cur = next((number[n] for n in order if mid(n) >= since), len(order) or 1)
     return {"table": table, "all": out, "cur": cur}
 
+CACHE = sys.argv[2] if len(sys.argv) > 2 else "cache"
+now = dt.date.today()
+SEASON = now.year if now.month >= 7 else now.year - 1
+
+def prev_table(code):
+    """Tabelle der Vorsaison: einmal holen, danach nur noch aus dem Zwischenspeicher."""
+    path = f"{CACHE}/prev_{code}.json"
+    if os.path.exists(path):
+        with open(path) as f:
+            return json.load(f)
+    if code.startswith("bl"):
+        with urllib.request.urlopen(f"https://api.openligadb.de/getbltable/{code}/{SEASON - 1}", timeout=30) as r:
+            rows = [{"teamId": t["teamInfoId"], "matches": t["matches"], "goals": t["goals"],
+                     "opponentGoals": t["opponentGoals"]} for t in json.load(r)]
+    else:
+        st = get(f"/competitions/{code}/standings?season={SEASON - 1}")["standings"]
+        rows = [{"teamId": r["team"]["id"], "matches": r["playedGames"], "goals": r["goalsFor"],
+                 "opponentGoals": r["goalsAgainst"]}
+                for r in next((s["table"] for s in st if s.get("type") == "TOTAL"), [])]
+    if rows:
+        os.makedirs(CACHE, exist_ok=True)
+        with open(path, "w") as f:
+            json.dump(rows, f, separators=(",", ":"))
+    print(code, "Vorsaison neu geholt")
+    return rows
+
+def write_prev(code):
+    try:
+        with open(f"{OUT}/prev_{code}.json", "w") as f:
+            json.dump(prev_table(code), f, separators=(",", ":"))
+    except Exception as e:
+        print(code, "keine Vorsaison:", e)
+
 if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    for code in ["bl1", "bl2", "bl3"]:
+        write_prev(code)
     if not KEY:
         print("Kein Schluessel hinterlegt, europaeische Ligen werden uebersprungen.")
         sys.exit(0)
-    os.makedirs(OUT, exist_ok=True)
     for code in CODES:
         data = convert(get(f"/competitions/{code}/standings")["standings"], get(f"/competitions/{code}/matches")["matches"])
         try:  # Torjaeger sind Zusatz: faellt der Abruf aus, bleibt der Rest erhalten
@@ -75,15 +110,7 @@ if __name__ == "__main__":
         except Exception as e:
             print(code, "keine Vereinsinfos:", e)
             time.sleep(7)
-        try:  # Vorsaison als Ausgangswert fuer die Tipps
-            season = get(f"/competitions/{code}/standings")["season"]["startDate"][:4]
-            st = get(f"/competitions/{code}/standings?season={int(season) - 1}")["standings"]
-            data["prev"] = [{"teamId": r["team"]["id"], "matches": r["playedGames"], "goals": r["goalsFor"],
-                             "opponentGoals": r["goalsAgainst"]}
-                            for r in next((s["table"] for s in st if s.get("type") == "TOTAL"), [])]
-        except Exception as e:
-            print(code, "keine Vorsaison:", e)
-            time.sleep(7)
+        write_prev(code)
         data["updated"] = dt.datetime.now(dt.timezone.utc).isoformat()
         with open(f"{OUT}/{code}.json", "w") as f:
             json.dump(data, f, separators=(",", ":"))

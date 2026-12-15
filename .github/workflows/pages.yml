@@ -24,10 +24,18 @@ jobs:
           mkdir _site
           cp index.html manifest.webmanifest *.png _site/
           [ -f tips.json ] && cp tips.json _site/ || true
+      - name: Saison bestimmen
+        id: s
+        run: echo "season=$(python3 -c 'import datetime as d;n=d.date.today();print(n.year if n.month>=7 else n.year-1)')" >> "$GITHUB_OUTPUT"
+      - name: Gespeicherte Vorsaison laden
+        uses: actions/cache@v4
+        with:
+          path: cache
+          key: vorsaison-${{ steps.s.outputs.season }}-v1
       - name: Europaeische Ligen holen
         env:
           FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
-        run: python3 scripts/fetch.py _site/data
+        run: python3 scripts/fetch.py _site/data cache
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
